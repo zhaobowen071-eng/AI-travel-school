@@ -25,7 +25,7 @@ public final class AppConfig {
         DB_URL = getEnv("DB_URL",
                 "jdbc:mysql://localhost:3306/travel_platform"
                         + "?useSSL=false&allowPublicKeyRetrieval=true"
-                        + "&serverTimezone=Asia/Shanghai&characterEncoding=utf8mb4");
+                        + "&serverTimezone=Asia/Shanghai&characterEncoding=UTF-8");
         DB_USER = getEnv("DB_USER", "root");
         DB_PASSWORD = getEnv("DB_PASSWORD", "");
         DEEPSEEK_API_KEY = getEnv("DEEPSEEK_API_KEY", null);

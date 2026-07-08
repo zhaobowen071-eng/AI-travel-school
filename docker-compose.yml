@@ -21,7 +21,7 @@ services:
     container_name: travel-mysql
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?ERR: MYSQL_ROOT_PASSWORD must be set in .env}
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD must be set in .env}"
     volumes:
       # 数据持久化
       - mysql-data:/var/lib/mysql
@@ -52,14 +52,14 @@ services:
       - "${TOMCAT_PORT:-8080}:8080"
     environment:
       # ---- 数据库连接 ----
-      DB_URL: ${DB_URL:-jdbc:mysql://mysql:3306/travel_platform?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&characterEncoding=utf8mb4}
+      DB_URL: "${DB_URL:-jdbc:mysql://mysql:3306/travel_platform?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&characterEncoding=UTF-8}"
       DB_USER: ${DB_USER:-root}
-      DB_PASSWORD: ${DB_PASSWORD:-${MYSQL_ROOT_PASSWORD}}
+      DB_PASSWORD: "${MYSQL_ROOT_PASSWORD}"
       DB_HOST: mysql
       DB_PORT: "3306"
       # ---- DeepSeek AI API ----
-      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:?ERR: DEEPSEEK_API_KEY must be set in .env}
-      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      DEEPSEEK_API_KEY: "${DEEPSEEK_API_KEY:?DEEPSEEK_API_KEY must be set in .env}"
+      DEEPSEEK_BASE_URL: "${DEEPSEEK_BASE_URL:-https://api.deepseek.com}"
       DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-chat}
       # ---- 可选 AI 参数 ----
       DEEPSEEK_MAX_TOKENS: ${DEEPSEEK_MAX_TOKENS:-4096}
@@ -67,6 +67,9 @@ services:
       DEEPSEEK_CONNECT_TIMEOUT: ${DEEPSEEK_CONNECT_TIMEOUT:-10000}
       DEEPSEEK_READ_TIMEOUT: ${DEEPSEEK_READ_TIMEOUT:-60000}
       DEEPSEEK_MAX_RETRIES: ${DEEPSEEK_MAX_RETRIES:-3}
+    dns:
+      - 114.114.114.114
+      - 8.8.8.8
     depends_on:
       mysql:
         condition: service_healthy
