@@ -7,6 +7,18 @@
 
     <display-name>旅行攻略与AI行程规划平台</display-name>
 
+    <!-- ==================== Servlet Registration ==================== -->
+
+    <!-- AI Trip Generation -->
+    <servlet>
+        <servlet-name>TripGenerateServlet</servlet-name>
+        <servlet-class>com.travel.platform.controller.TripGenerateServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>TripGenerateServlet</servlet-name>
+        <url-pattern>/api/trips/generate</url-pattern>
+    </servlet-mapping>
+
     <!-- ==================== Welcome Page ==================== -->
     <welcome-file-list>
         <welcome-file>index.jsp</welcome-file>
