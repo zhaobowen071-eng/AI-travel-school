@@ -49,6 +49,26 @@
         <url-pattern>/api/trips/export</url-pattern>
     </servlet-mapping>
 
+    <!-- 1. Strategy List -->
+    <servlet>
+        <servlet-name>StrategyListServlet</servlet-name>
+        <servlet-class>com.travel.platform.controller.StrategyListServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>StrategyListServlet</servlet-name>
+        <url-pattern>/api/strategies</url-pattern>
+    </servlet-mapping>
+
+    <!-- 2. Strategy Detail -->
+    <servlet>
+        <servlet-name>StrategyDetailServlet</servlet-name>
+        <servlet-class>com.travel.platform.controller.StrategyDetailServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>StrategyDetailServlet</servlet-name>
+        <url-pattern>/api/strategies/detail</url-pattern>
+    </servlet-mapping>
+
     <!-- ==================== Welcome Page ==================== -->
     <welcome-file-list>
         <welcome-file>index.jsp</welcome-file>
