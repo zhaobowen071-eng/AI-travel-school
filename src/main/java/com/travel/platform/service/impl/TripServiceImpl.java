@@ -13,9 +13,10 @@ import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Implementation of TripService.
@@ -47,14 +48,16 @@ public class TripServiceImpl implements TripService {
 
         // 4. Build Trip entity
         Trip trip = new Trip();
-        trip.setDestinationName(destination);
+        trip.setDestinationName(destination.trim());
         trip.setDurationDays(days);
-        trip.setBudgetLevel(budget);
-        trip.setPeopleInfo(people != null ? people : "单人");
+        trip.setBudgetLevel(budget.trim().toLowerCase());
+        trip.setPeopleInfo(people != null && !people.trim().isEmpty()
+                ? people.trim() : "单人");
         trip.setItineraryJson(itineraryJson);
 
         // 5. Build TripDay entities from AI response
         List<TripDay> tripDays = buildTripDays(root, days);
+        validateTripDays(tripDays, days);
 
         // 6. Persist with transaction
         Connection conn = null;
@@ -75,9 +78,16 @@ public class TripServiceImpl implements TripService {
             conn.commit();
             System.out.println("[TripService] Trip generated successfully, id=" + tripId);
 
-            // Re-read trip to get timestamps
-            Trip savedTrip = tripDAO.findById(tripId);
-            return savedTrip;
+            // Timestamp refresh is best-effort. The transaction has already committed,
+            // so a transient read failure must not be reported as a failed generation.
+            try {
+                Trip savedTrip = tripDAO.findById(tripId);
+                return savedTrip != null ? savedTrip : trip;
+            } catch (RuntimeException refreshError) {
+                System.err.println("[TripService] Trip committed but refresh failed: "
+                        + refreshError.getMessage());
+                return trip;
+            }
 
         } catch (Exception e) {
             rollbackQuietly(conn);
@@ -89,6 +99,12 @@ public class TripServiceImpl implements TripService {
 
     @Override
     public List<Trip> listTrips(int page, int pageSize) {
+        if (page < 1) {
+            page = 1;
+        }
+        if (pageSize < 1 || pageSize > 100) {
+            pageSize = 10;
+        }
         int offset = (page - 1) * pageSize;
         return tripDAO.findAll(offset, pageSize);
     }
@@ -114,6 +130,7 @@ public class TripServiceImpl implements TripService {
 
     @Override
     public Trip updateTrip(Trip trip, List<TripDay> newTripDays) {
+        validateUpdateTrip(trip, newTripDays);
         Connection conn = null;
         try {
             conn = DBUtil.getConnection();
@@ -139,7 +156,14 @@ public class TripServiceImpl implements TripService {
 
             conn.commit();
             System.out.println("[TripService] Trip updated successfully, id=" + trip.getId());
-            return tripDAO.findById(trip.getId());
+            try {
+                Trip savedTrip = tripDAO.findById(trip.getId());
+                return savedTrip != null ? savedTrip : trip;
+            } catch (RuntimeException refreshError) {
+                System.err.println("[TripService] Trip update committed but refresh failed: "
+                        + refreshError.getMessage());
+                return trip;
+            }
 
         } catch (Exception e) {
             rollbackQuietly(conn);
@@ -192,6 +216,63 @@ public class TripServiceImpl implements TripService {
         }
         if (people != null && people.trim().length() > 50) {
             throw new IllegalArgumentException("出行人群描述过长（最多50字符）");
+        }
+    }
+
+    private void validateUpdateTrip(Trip trip, List<TripDay> tripDays) {
+        if (trip == null || trip.getId() <= 0) {
+            throw new IllegalArgumentException("行程id无效");
+        }
+        validateParams(trip.getDestinationName(), trip.getDurationDays(),
+                trip.getBudgetLevel(), trip.getPeopleInfo());
+        if (trip.getItineraryJson() != null && !trip.getItineraryJson().trim().isEmpty()
+                && !JsonUtil.isValidJson(trip.getItineraryJson())) {
+            throw new IllegalArgumentException("行程概览JSON格式错误");
+        }
+        validateTripDays(tripDays, trip.getDurationDays());
+    }
+
+    private void validateTripDays(List<TripDay> tripDays, int expectedDays) {
+        if (tripDays == null || tripDays.size() != expectedDays) {
+            int actual = tripDays == null ? 0 : tripDays.size();
+            throw new IllegalArgumentException("每日行程数量必须与出行天数一致：期望"
+                    + expectedDays + "天，实际" + actual + "天");
+        }
+
+        Set<Integer> dayNumbers = new HashSet<>();
+        for (TripDay day : tripDays) {
+            if (day == null) {
+                throw new IllegalArgumentException("每日行程数据不能为空");
+            }
+            int dayNumber = day.getDayNumber();
+            if (dayNumber < 1 || dayNumber > expectedDays || !dayNumbers.add(dayNumber)) {
+                throw new IllegalArgumentException("每日行程编号必须是1到" + expectedDays
+                        + "且不能重复");
+            }
+            if (day.getTheme() != null && day.getTheme().length() > 100) {
+                throw new IllegalArgumentException("第" + dayNumber + "天主题不能超过100字符");
+            }
+            validateSlotJson(day.getMorningJson(), dayNumber, "上午");
+            validateSlotJson(day.getAfternoonJson(), dayNumber, "下午");
+            validateSlotJson(day.getEveningJson(), dayNumber, "晚上");
+            if (day.getEstimatedCost() == null) {
+                day.setEstimatedCost(BigDecimal.ZERO);
+            } else if (day.getEstimatedCost().compareTo(BigDecimal.ZERO) < 0) {
+                throw new IllegalArgumentException("第" + dayNumber + "天预估费用不能为负数");
+            }
+        }
+    }
+
+    private void validateSlotJson(String json, int dayNumber, String slotName) {
+        if (json == null || json.trim().isEmpty()) {
+            throw new IllegalArgumentException("第" + dayNumber + "天" + slotName
+                    + "安排不能为空");
+        }
+        try {
+            JsonUtil.parseObject(json);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("第" + dayNumber + "天" + slotName
+                    + "安排JSON格式错误", e);
         }
     }
 
@@ -311,9 +392,15 @@ public class TripServiceImpl implements TripService {
         if (conn != null) {
             try {
                 conn.setAutoCommit(true);
-                conn.close();
             } catch (SQLException e) {
-                System.err.println("[TripService] Error closing connection: " + e.getMessage());
+                System.err.println("[TripService] Error restoring auto-commit: " + e.getMessage());
+            } finally {
+                try {
+                    conn.close();
+                } catch (SQLException e) {
+                    System.err.println("[TripService] Error closing connection: "
+                            + e.getMessage());
+                }
             }
         }
     }

@@ -178,13 +178,18 @@ public class TripDetailServlet extends HttpServlet {
             trip.setItineraryJson(itinerary);
 
             // Parse tripDays from request
-            List<TripDay> newTripDays = parseTripDays(params, tripId);
+            List<TripDay> newTripDays = params.containsKey("tripDays")
+                    ? parseTripDays(params, tripId)
+                    : tripService.getTripDays(tripId);
 
             Trip updated = tripService.updateTrip(trip, newTripDays);
 
             Map<String, Object> data = buildTripMap(updated);
             resp.getWriter().write(JsonUtil.successResponse("行程更新成功", data));
 
+        } catch (IllegalArgumentException e) {
+            resp.setStatus(400);
+            resp.getWriter().write(JsonUtil.errorResponse(400, e.getMessage()));
         } catch (RuntimeException e) {
             System.err.println("[TripDetailServlet] PUT error: " + e.getMessage());
             e.printStackTrace();
@@ -279,12 +284,12 @@ public class TripDetailServlet extends HttpServlet {
         List<TripDay> days = new ArrayList<>();
         Object daysObj = params.get("tripDays");
         if (!(daysObj instanceof List)) {
-            return days;
+            throw new IllegalArgumentException("tripDays必须是数组");
         }
         List<Object> daysList = (List<Object>) daysObj;
         for (Object obj : daysList) {
             if (!(obj instanceof Map)) {
-                continue;
+                throw new IllegalArgumentException("每日行程必须是JSON对象");
             }
             Map<String, Object> dayMap = (Map<String, Object>) obj;
             TripDay day = new TripDay();
@@ -301,7 +306,7 @@ public class TripDetailServlet extends HttpServlet {
                 try {
                     day.setEstimatedCost(new BigDecimal((String) cost));
                 } catch (NumberFormatException e) {
-                    day.setEstimatedCost(BigDecimal.ZERO);
+                    throw new IllegalArgumentException("预估费用格式错误", e);
                 }
             } else {
                 day.setEstimatedCost(BigDecimal.ZERO);

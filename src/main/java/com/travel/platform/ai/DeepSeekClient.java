@@ -41,6 +41,9 @@ public class DeepSeekClient {
      * @throws AIException if the AI API returns an error
      */
     public String chatCompletion(String requestJson) {
+        if (apiKey == null || apiKey.trim().isEmpty()) {
+            throw new AIException("未配置DEEPSEEK_API_KEY，无法生成AI行程", false);
+        }
         String apiUrl = baseUrl + "/v1/chat/completions";
         AIException lastRetryableException = null;
 

@@ -6,6 +6,8 @@ import com.travel.platform.service.AIService;
 import com.travel.platform.util.JsonUtil;
 import java.util.List;
 import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -359,14 +361,15 @@ public class AIServiceImpl implements AIService {
         @SuppressWarnings("unchecked")
         List<Object> daysList = (List<Object>) daysObj;
 
-        // V6: days count must match requested days
-        if (daysList.size() < expectedDays) {
+        // V6: days count must exactly match requested days
+        if (daysList.size() != expectedDays) {
             throw new RuntimeException("AI返回的行程天数(" + daysList.size()
-                    + ")少于请求的天数(" + expectedDays + ")，生成不完整");
+                    + ")与请求的天数(" + expectedDays + ")不一致");
         }
 
         // Validate each day has required structure
-        for (int i = 0; i < Math.min(daysList.size(), expectedDays); i++) {
+        Set<Integer> dayNumbers = new HashSet<>();
+        for (int i = 0; i < daysList.size(); i++) {
             Object dayObj = daysList.get(i);
             if (!(dayObj instanceof Map)) {
                 throw new RuntimeException("AI返回的第" + (i + 1) + "天数据格式错误");
@@ -374,12 +377,41 @@ public class AIServiceImpl implements AIService {
             @SuppressWarnings("unchecked")
             Map<String, Object> day = (Map<String, Object>) dayObj;
 
+            Object dayNumberObj = day.get("day");
+            if (!(dayNumberObj instanceof Number)) {
+                throw new RuntimeException("AI返回的第" + (i + 1) + "天缺少有效day编号");
+            }
+            int dayNumber = ((Number) dayNumberObj).intValue();
+            if (dayNumber < 1 || dayNumber > expectedDays || !dayNumbers.add(dayNumber)) {
+                throw new RuntimeException("AI返回的day编号必须是1到" + expectedDays
+                        + "且不能重复");
+            }
+
             // V7: Required fields per day
             if (!day.containsKey("morning") || !day.containsKey("afternoon")
                     || !day.containsKey("evening")) {
-                System.out.println("[AIService] Warning: Day " + (i + 1)
-                        + " missing some time slot fields, will use defaults");
+                throw new RuntimeException("AI返回的第" + dayNumber
+                        + "天缺少上午、下午或晚上安排");
             }
+            if (!(day.get("morning") instanceof Map)
+                    || !(day.get("afternoon") instanceof Map)
+                    || !(day.get("evening") instanceof Map)) {
+                throw new RuntimeException("AI返回的第" + dayNumber + "天时段格式错误");
+            }
+            Object estimatedCost = day.get("estimatedCost");
+            if (!(estimatedCost instanceof Number)
+                    || ((Number) estimatedCost).doubleValue() < 0) {
+                throw new RuntimeException("AI返回的第" + dayNumber + "天预估费用无效");
+            }
+        }
+
+        Object duration = root.get("duration");
+        if (duration instanceof Number && ((Number) duration).intValue() != expectedDays) {
+            throw new RuntimeException("AI返回的duration与请求天数不一致");
+        }
+        Object budget = root.get("budget");
+        if (budget instanceof String && !expectedBudget.equalsIgnoreCase((String) budget)) {
+            throw new RuntimeException("AI返回的预算等级与请求不一致");
         }
 
         System.out.println("[AIService] JSON validation passed. days=" + daysList.size()
