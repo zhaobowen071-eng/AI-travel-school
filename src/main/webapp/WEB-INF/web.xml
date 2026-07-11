@@ -7,6 +7,68 @@
 
     <display-name>旅行攻略与AI行程规划平台</display-name>
 
+    <!-- ==================== Servlet Registration ==================== -->
+
+    <!-- AI Trip Generation -->
+    <servlet>
+        <servlet-name>TripGenerateServlet</servlet-name>
+        <servlet-class>com.travel.platform.controller.TripGenerateServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>TripGenerateServlet</servlet-name>
+        <url-pattern>/api/trips/generate</url-pattern>
+    </servlet-mapping>
+
+    <!-- 1. Trip List -->
+    <servlet>
+        <servlet-name>TripListServlet</servlet-name>
+        <servlet-class>com.travel.platform.controller.TripListServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>TripListServlet</servlet-name>
+        <url-pattern>/api/trips</url-pattern>
+    </servlet-mapping>
+
+    <!-- 2. Trip Detail (GET/PUT/DELETE) -->
+    <servlet>
+        <servlet-name>TripDetailServlet</servlet-name>
+        <servlet-class>com.travel.platform.controller.TripDetailServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>TripDetailServlet</servlet-name>
+        <url-pattern>/api/trips/detail</url-pattern>
+    </servlet-mapping>
+
+    <!-- 3. Trip Export -->
+    <servlet>
+        <servlet-name>TripExportServlet</servlet-name>
+        <servlet-class>com.travel.platform.controller.TripExportServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>TripExportServlet</servlet-name>
+        <url-pattern>/api/trips/export</url-pattern>
+    </servlet-mapping>
+
+    <!-- 1. Strategy List -->
+    <servlet>
+        <servlet-name>StrategyListServlet</servlet-name>
+        <servlet-class>com.travel.platform.controller.StrategyListServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>StrategyListServlet</servlet-name>
+        <url-pattern>/api/strategies</url-pattern>
+    </servlet-mapping>
+
+    <!-- 2. Strategy Detail -->
+    <servlet>
+        <servlet-name>StrategyDetailServlet</servlet-name>
+        <servlet-class>com.travel.platform.controller.StrategyDetailServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>StrategyDetailServlet</servlet-name>
+        <url-pattern>/api/strategies/detail</url-pattern>
+    </servlet-mapping>
+
     <!-- ==================== Welcome Page ==================== -->
     <welcome-file-list>
         <welcome-file>index.jsp</welcome-file>
