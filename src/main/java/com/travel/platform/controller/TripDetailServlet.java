@@ -103,7 +103,7 @@ public class TripDetailServlet extends HttpServlet {
             // Parse parameters
             Map<String, Object> params = JsonUtil.parseObject(body.toString());
 
-            // Load existing trip to preserve fields not in request (Bug #2 fix)
+            // Load existing trip to preserve fields not in request
             Trip existing = tripService.getTripDetail(tripId);
             if (existing == null) {
                 resp.setStatus(404);
@@ -124,12 +124,12 @@ public class TripDetailServlet extends HttpServlet {
             String people = params.containsKey("peopleInfo")
                     ? getString(params, "peopleInfo", null)
                     : existing.getPeopleInfo();
-            // Bug #2 fix: only update itineraryJson if explicitly provided
+            // only update itineraryJson if explicitly provided
             String itinerary = params.containsKey("itineraryJson")
                     ? getString(params, "itineraryJson", null)
                     : existing.getItineraryJson();
 
-            // Bug #6 fix: parameter validation
+            // parameter validation
             if (destName == null || destName.trim().isEmpty()) {
                 resp.setStatus(400);
                 resp.getWriter().write(
@@ -193,7 +193,7 @@ public class TripDetailServlet extends HttpServlet {
         } catch (RuntimeException e) {
             System.err.println("[TripDetailServlet] PUT error: " + e.getMessage());
             e.printStackTrace();
-            // Bug #10 fix: return generic message, log details
+            // return generic message, log details
             resp.setStatus(500);
             resp.getWriter().write(JsonUtil.errorResponse(500, ERR_INTERNAL));
         } catch (Exception e) {

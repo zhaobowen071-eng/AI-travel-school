@@ -15,12 +15,9 @@ import java.util.regex.Pattern;
  * Implementation of AIService.
  * Builds the Chat Completion request with system prompt, calls DeepSeekClient,
  * cleans and validates the AI response JSON.
- *
- * <p>Prompt text is from the AI Agent design document (ai-design.md).</p>
  */
 public class AIServiceImpl implements AIService {
 
-    // System prompt from AI Agent design (ai-design.md Section 2.1)
     private static final String SYSTEM_PROMPT =
             "你是一名经验丰富的专业旅行规划师，拥有10年以上旅游行业从业经验。你的任务是根据用户提供的出行需求，生成详细、实用、结构清晰的每日旅行行程方案。\n"
             + "\n"
@@ -243,7 +240,6 @@ public class AIServiceImpl implements AIService {
 
     /**
      * Clean AI response: remove markdown wrappers, find JSON boundaries.
-     * 4-layer fallback strategy as defined in ai-design.md Section 8.
      */
     private String cleanAIResponse(String rawContent) {
         if (rawContent == null || rawContent.trim().isEmpty()) {
@@ -335,12 +331,11 @@ public class AIServiceImpl implements AIService {
     }
 
     /**
-     * Validate the itinerary JSON structure against the expected schema.
-     * Performs V1-V10 validation rules from ai-design.md Section 4.2.
+     * Checks the itinerary against the requested trip length and daily schedule format.
      */
     private void validateItineraryJson(String json, int expectedDays,
                                         String expectedDest, String expectedBudget) {
-        // V1: JSON validity
+        // JSON validity
         if (!JsonUtil.isValidJson(json)) {
             throw new RuntimeException("AI返回数据不是合法的JSON格式");
         }
@@ -352,7 +347,7 @@ public class AIServiceImpl implements AIService {
             throw new RuntimeException("AI返回JSON解析失败: " + e.getMessage(), e);
         }
 
-        // V5: days array must exist and be non-empty
+        // days array must exist and be non-empty
         Object daysObj = root.get("days");
         if (!(daysObj instanceof List) || ((List<?>) daysObj).isEmpty()) {
             throw new RuntimeException("AI返回数据缺少行程天数据(days数组)");
@@ -361,7 +356,7 @@ public class AIServiceImpl implements AIService {
         @SuppressWarnings("unchecked")
         List<Object> daysList = (List<Object>) daysObj;
 
-        // V6: days count must exactly match requested days
+        // days count must exactly match requested days
         if (daysList.size() != expectedDays) {
             throw new RuntimeException("AI返回的行程天数(" + daysList.size()
                     + ")与请求的天数(" + expectedDays + ")不一致");
@@ -387,7 +382,7 @@ public class AIServiceImpl implements AIService {
                         + "且不能重复");
             }
 
-            // V7: Required fields per day
+            // Required fields per day
             if (!day.containsKey("morning") || !day.containsKey("afternoon")
                     || !day.containsKey("evening")) {
                 throw new RuntimeException("AI返回的第" + dayNumber

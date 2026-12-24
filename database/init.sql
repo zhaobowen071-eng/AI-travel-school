@@ -1,21 +1,4 @@
--- ============================================================================
--- 旅行攻略与 AI 行程规划平台 - 数据库初始化脚本
---
--- 作者：Database Agent
--- 版本：1.0
--- 日期：2026-07-07
--- 参考文档：shared/architecture-design.md v1.0 (Architect Agent)
---          shared/database-standard.md
---
--- 技术栈：MySQL 8.0 + JDBC
--- 引擎：InnoDB（全部表）
--- 字符集：utf8mb4
--- 范式：第三范式（3NF）
--- ============================================================================
-
--- ----------------------------------------------------------------------------
--- 第一部分：创建数据库
--- ----------------------------------------------------------------------------
+-- 旅行攻略与 AI 行程规划平台 · MySQL 8.0
 
 CREATE DATABASE IF NOT EXISTS travel_platform
     DEFAULT CHARACTER SET utf8mb4
@@ -36,7 +19,6 @@ USE travel_platform;
 --   destination_name - 目的地名称（如"北京"、"东京"）
 --   duration_days   - 出行天数（范围 1-30，由应用层校验）
 --   budget_level    - 预算等级（budget=经济型 / standard=标准型 / premium=高端型）
---                     对齐 architecture-design.md 2.5.1 节 Entity 定义
 --   people_info     - 出行人群描述（如"单人"、"情侣"、"家庭"、"朋友"）
 --   itinerary_json  - AI 返回的完整行程 JSON（冗余存储，便于快速返回和导出）
 --   created_at      - 创建时间（自动填入当前时间戳）

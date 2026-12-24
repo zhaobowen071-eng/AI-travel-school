@@ -1,5 +1,7 @@
 # 旅行攻略与 AI 行程规划平台——阿里云 Linux 部署指南
 
+当前版本没有登录和用户隔离，访问者可以修改行程并消耗模型额度。请限制访问来源。
+
 ## 一、推荐服务器配置
 
 - 云服务器：阿里云 ECS。
@@ -18,7 +20,7 @@
 | 端口 | 协议 | 授权对象 | 用途 |
 |---|---|---|---|
 | 22 | TCP | 建议填写管理员当前公网 IP `/32` | SSH 管理 |
-| 8080 | TCP | 答辩演示可临时使用 `0.0.0.0/0`，正式环境建议限制来源 | Web 应用 |
+| 8080 | TCP | 仅允许演示设备的公网 IP `/32` | Web 应用 |
 
 不要添加 3306 公网入方向规则。项目已将 MySQL 端口绑定到 `127.0.0.1`。
 
@@ -74,7 +76,7 @@ vi .env
 至少填写：
 
 ```dotenv
-DEEPSEEK_API_KEY=sk-你的真实DeepSeek密钥
+DEEPSEEK_API_KEY=请替换为你的DeepSeek密钥
 MYSQL_ROOT_PASSWORD=请设置至少16位随机强密码
 ```
 
@@ -90,7 +92,7 @@ DEEPSEEK_READ_TIMEOUT=60000
 DEEPSEEK_MAX_RETRIES=3
 ```
 
-`.env` 已被 Git 和 Docker 构建上下文忽略。不要将真实密钥提交到仓库，也不要在答辩截图中展示密钥。
+`.env` 已被 Git 和 Docker 构建上下文忽略。不要将真实密钥提交到仓库，也截图前请遮挡密钥。
 
 ## 六、一键部署
 
@@ -143,7 +145,7 @@ git pull --ff-only origin master
 ./scripts/deploy.sh
 ```
 
-`deploy.sh` 会重新构建并滚动重建服务。MySQL 数据保存在 named volume `travel-mysql-data` 中，不会因普通更新丢失。
+`deploy.sh` 会重新构建并重建有变更的服务。MySQL 数据保存在 named volume `travel-mysql-data` 中，不会因普通更新丢失。
 
 ## 九、停止与重启
 

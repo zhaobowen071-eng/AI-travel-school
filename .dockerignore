@@ -1,14 +1,12 @@
 .git
 .env
-.claude
 .idea
 .vscode
 docs
-shared
-openclaw.tours-main
 *.docx
 *.md
 target
 build
 *.class
 *.log
+backups

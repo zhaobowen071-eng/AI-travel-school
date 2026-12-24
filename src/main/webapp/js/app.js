@@ -136,7 +136,7 @@ API.downloadBlob = function(url, filename) {
       if (xhr.status >= 200 && xhr.status < 300) {
         var contentType = xhr.getResponseHeader('Content-Type') || '';
 
-        // Bug #7 fix: When the server returns a JSON error (e.g. 404
+        // When the server returns a JSON error (e.g. 404
         // with application/json), do NOT trigger a file download. Instead
         // parse the JSON body and show a Toast error message.
         if (contentType.indexOf('application/json') !== -1) {
@@ -321,7 +321,7 @@ var Confirm = {
   show: function(title, message, confirmText, cancelText) {
     var self = this;
 
-    // Bug #4 fix: Reject stale pending confirm dialog to prevent
+    // Reject stale pending confirm dialog to prevent
     // the previous Promise from hanging forever on concurrent calls.
     if (self._resolve) {
       var staleResolve = self._resolve;
